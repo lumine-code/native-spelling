@@ -1,3 +1,6 @@
+const assert = require("node:assert/strict");
+const { beforeEach, describe, it } = require("node:test");
+
 var ALWAYS_USE_HUNSPELL,
   Spellchecker,
   deDE,
@@ -95,181 +98,182 @@ for (i = 0, len = ref.length; i < len; i++) {
   testAlwaysUseHunspell = ref[i];
   ((testAlwaysUseHunspell) => {
     var buildSpellChecker;
+    let fixture;
     describe(`SpellChecker (${testAlwaysUseHunspell ? "Hunspell" : "platform default"})`, function () {
       describe(".setDictionary", function () {
         beforeEach(function () {
-          return (this.fixture = buildSpellChecker());
+          fixture = buildSpellChecker();
         });
         it("returns true for en_US", function () {
-          return this.fixture.setDictionary("en_US", dictionaryDirectory);
+          assert.equal(fixture.setDictionary("en_US", dictionaryDirectory), true);
         });
         it("returns true for de_DE_frami", function () {
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          return this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
         });
         it("returns true for de_DE", function () {
-          return this.fixture.setDictionary("en_US", dictionaryDirectory);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
         });
-        return it("returns true for fr", function () {
-          return this.fixture.setDictionary("fr", dictionaryDirectory);
+        it("returns true for fr", function () {
+          assert.equal(fixture.setDictionary("fr", dictionaryDirectory), true);
         });
       });
       describe(".isMisspelled(word)", function () {
         beforeEach(function () {
-          this.fixture = buildSpellChecker();
-          return this.fixture.setDictionary(defaultLanguage, dictionaryDirectory);
+          fixture = buildSpellChecker();
+          assert.equal(fixture.setDictionary(defaultLanguage, dictionaryDirectory), true);
         });
         it("returns true if the word is mispelled", function () {
-          this.fixture.setDictionary("en_US", dictionaryDirectory);
-          return expect(this.fixture.isMisspelled("wwoorrddd")).toBe(true);
+          fixture.setDictionary("en_US", dictionaryDirectory);
+          return assert.equal(fixture.isMisspelled("wwoorrddd"), true);
         });
         it("returns false if the word is not mispelled: word", function () {
-          this.fixture.setDictionary("en_US", dictionaryDirectory);
-          return expect(this.fixture.isMisspelled("word")).toBe(false);
+          fixture.setDictionary("en_US", dictionaryDirectory);
+          return assert.equal(fixture.isMisspelled("word"), false);
         });
         it("returns false if the word is not mispelled: cheese", function () {
-          this.fixture.setDictionary("en_US", dictionaryDirectory);
-          return expect(this.fixture.isMisspelled("cheese")).toBe(false);
+          fixture.setDictionary("en_US", dictionaryDirectory);
+          return assert.equal(fixture.isMisspelled("cheese"), false);
         });
         it("returns true if Latin German word is misspelled with ISO8859-1 file", function () {
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("Kine")).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("Kine"), true);
         });
         it("returns true if Latin German word is misspelled with UTF-8 file", function () {
-          expect(this.fixture.setDictionary("de_DE", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("Kine")).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("Kine"), true);
         });
         it("returns false if Latin German word is not misspelled with ISO8859-1 file", function () {
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("Nacht")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("Nacht"), false);
         });
         it("returns false if Latin German word is not misspelled with UTF-8 file", function () {
-          expect(this.fixture.setDictionary("de_DE", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("Nacht")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("Nacht"), false);
         });
         it("returns true if Unicode German word is misspelled with ISO8859-1 file", function () {
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("möchtzn")).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("möchtzn"), true);
         });
         it("returns true if Unicode German word is misspelled with UTF-8 file", function () {
-          expect(this.fixture.setDictionary("de_DE", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("möchtzn")).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("möchtzn"), true);
         });
         it("returns false if Unicode German word is not misspelled with ISO8859-1 file", function () {
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("vermöchten")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("vermöchten"), false);
         });
         it("returns false if Unicode German word is not misspelled with UTF-8 file", function () {
-          expect(this.fixture.setDictionary("de_DE", dictionaryDirectory)).toBe(true);
-          return expect(this.fixture.isMisspelled("vermöchten")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
+          return assert.equal(fixture.isMisspelled("vermöchten"), false);
         });
         it("throws an exception when no word specified", function () {
-          return expect(function () {
-            return this.fixture.isMisspelled();
-          }).toThrow();
+          return assert.throws(function () {
+            return fixture.isMisspelled();
+          });
         });
         it("returns true for a string of 256 1-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(maximumLength1Byte)).toBe(true);
+            return assert.equal(fixture.isMisspelled(maximumLength1Byte), true);
           }
         });
         it("returns true for a string of 128 2-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(maximumLength2Byte)).toBe(true);
+            return assert.equal(fixture.isMisspelled(maximumLength2Byte), true);
           }
         });
         it("returns true for a string of 85 3-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(maximumLength3Byte)).toBe(true);
+            return assert.equal(fixture.isMisspelled(maximumLength3Byte), true);
           }
         });
         it("returns true for a string of 64 4-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(maximumLength4Byte)).toBe(true);
+            return assert.equal(fixture.isMisspelled(maximumLength4Byte), true);
           }
         });
         it("returns false for a string of 257 1-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(invalidLength1Byte)).toBe(false);
+            return assert.equal(fixture.isMisspelled(invalidLength1Byte), false);
           }
         });
         it("returns false for a string of 65 2-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(invalidLength2Byte)).toBe(false);
+            return assert.equal(fixture.isMisspelled(invalidLength2Byte), false);
           }
         });
         it("returns false for a string of 86 3-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(invalidLength3Byte)).toBe(false);
+            return assert.equal(fixture.isMisspelled(invalidLength3Byte), false);
           }
         });
-        return it("returns false for a string of 65 4-byte characters", function () {
+        it("returns false for a string of 65 4-byte characters", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.isMisspelled(invalidLength4Byte)).toBe(false);
+            return assert.equal(fixture.isMisspelled(invalidLength4Byte), false);
           }
         });
       });
       describe(".checkSpelling(string)", function () {
         beforeEach(function () {
-          this.fixture = buildSpellChecker();
-          return this.fixture.setDictionary(defaultLanguage, dictionaryDirectory);
+          fixture = buildSpellChecker();
+          assert.equal(fixture.setDictionary(defaultLanguage, dictionaryDirectory), true);
         });
         it("automatically detects languages on OS X", function () {
           if (process.platform !== "darwin" || spellType === "hunspell") {
             return;
           }
-          expect(this.fixture.checkSpelling(enUS)).toEqual([]);
-          expect(this.fixture.checkSpelling(deDE)).toEqual([]);
-          return expect(this.fixture.checkSpelling(frFR)).toEqual([]);
+          assert.deepEqual(fixture.checkSpelling(enUS), []);
+          assert.deepEqual(fixture.checkSpelling(deDE), []);
+          return assert.deepEqual(fixture.checkSpelling(frFR), []);
         });
         it("correctly switches languages", function () {
-          expect(this.fixture.setDictionary("en_US", dictionaryDirectory)).toBe(true);
-          expect(this.fixture.checkSpelling(enUS)).toEqual([]);
-          expect(this.fixture.checkSpelling(deDE)).not.toEqual([]);
-          expect(this.fixture.checkSpelling(frFR)).not.toEqual([]);
+          assert.equal(fixture.setDictionary("en_US", dictionaryDirectory), true);
+          assert.deepEqual(fixture.checkSpelling(enUS), []);
+          assert.notDeepEqual(fixture.checkSpelling(deDE), []);
+          assert.notDeepEqual(fixture.checkSpelling(frFR), []);
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType === "hunspell") {
-            if (this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)) {
-              expect(this.fixture.checkSpelling(enUS)).not.toEqual([]);
-              expect(this.fixture.checkSpelling(deDE)).toEqual([]);
-              expect(this.fixture.checkSpelling(frFR)).not.toEqual([]);
+            if (fixture.setDictionary("de_DE_frami", dictionaryDirectory)) {
+              assert.notDeepEqual(fixture.checkSpelling(enUS), []);
+              assert.deepEqual(fixture.checkSpelling(deDE), []);
+              assert.notDeepEqual(fixture.checkSpelling(frFR), []);
             }
           }
-          if (this.fixture.setDictionary("de_DE", dictionaryDirectory)) {
-            expect(this.fixture.checkSpelling(enUS)).not.toEqual([]);
-            expect(this.fixture.checkSpelling(deDE)).toEqual([]);
-            expect(this.fixture.checkSpelling(frFR)).not.toEqual([]);
+          if (fixture.setDictionary("de_DE", dictionaryDirectory)) {
+            assert.notDeepEqual(fixture.checkSpelling(enUS), []);
+            assert.deepEqual(fixture.checkSpelling(deDE), []);
+            assert.notDeepEqual(fixture.checkSpelling(frFR), []);
           }
-          this.fixture = buildSpellChecker();
-          if (this.fixture.setDictionary("fr_FR", dictionaryDirectory)) {
-            expect(this.fixture.checkSpelling(enUS)).not.toEqual([]);
-            expect(this.fixture.checkSpelling(deDE)).not.toEqual([]);
-            return expect(this.fixture.checkSpelling(frFR)).toEqual([]);
+          fixture = buildSpellChecker();
+          if (fixture.setDictionary("fr_FR", dictionaryDirectory)) {
+            assert.notDeepEqual(fixture.checkSpelling(enUS), []);
+            assert.notDeepEqual(fixture.checkSpelling(deDE), []);
+            return assert.deepEqual(fixture.checkSpelling(frFR), []);
           }
         });
         it("returns an array of character ranges of misspelled words", function () {
           var string;
           string = "cat caat dog dooog";
-          return expect(this.fixture.checkSpelling(string)).toEqual([
+          return assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: 4,
               end: 8,
@@ -286,9 +290,9 @@ for (i = 0, len = ref.length; i < len; i++) {
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
           string = "Kein Kine vermöchten möchtzn";
-          return expect(this.fixture.checkSpelling(string)).toEqual([
+          return assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: 5,
               end: 9,
@@ -301,9 +305,9 @@ for (i = 0, len = ref.length; i < len; i++) {
         });
         it("returns an array of character ranges of misspelled German words with UTF-8 file", function () {
           var string;
-          expect(this.fixture.setDictionary("de_DE", dictionaryDirectory)).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
           string = "Kein Kine vermöchten möchtzn";
-          return expect(this.fixture.checkSpelling(string)).toEqual([
+          return assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: 5,
               end: 9,
@@ -316,9 +320,9 @@ for (i = 0, len = ref.length; i < len; i++) {
         });
         it("returns an array of character ranges of misspelled French words", function () {
           var string;
-          expect(this.fixture.setDictionary("fr", dictionaryDirectory)).toBe(true);
+          assert.equal(fixture.setDictionary("fr", dictionaryDirectory), true);
           string = "Française Françoize";
-          return expect(this.fixture.checkSpelling(string)).toEqual([
+          return assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: 10,
               end: 19,
@@ -328,7 +332,7 @@ for (i = 0, len = ref.length; i < len; i++) {
         it("accounts for UTF16 pairs", function () {
           var string;
           string = "😎 cat caat dog dooog";
-          return expect(this.fixture.checkSpelling(string)).toEqual([
+          return assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: 7,
               end: 11,
@@ -342,7 +346,7 @@ for (i = 0, len = ref.length; i < len; i++) {
         it("accounts for other non-word characters", function () {
           var string;
           string = "'cat' (caat. <dog> :dooog)";
-          return expect(this.fixture.checkSpelling(string)).toEqual([
+          return assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: 7,
               end: 11,
@@ -354,23 +358,23 @@ for (i = 0, len = ref.length; i < len; i++) {
           ]);
         });
         it("does not treat non-english letters as word boundaries", function () {
-          this.fixture.add("cliché");
-          expect(this.fixture.checkSpelling("what cliché nonsense")).toEqual([]);
-          return this.fixture.remove("cliché");
+          fixture.add("cliché");
+          assert.deepEqual(fixture.checkSpelling("what cliché nonsense"), []);
+          return fixture.remove("cliché");
         });
         it("handles words with apostrophes", function () {
           var string;
           string = "doesn't isn't aint hasn't";
-          expect(this.fixture.checkSpelling(string)).toEqual([
+          assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: string.indexOf("aint"),
               end: string.indexOf("aint") + 4,
             },
           ]);
           string = "you say you're 'certain', but are you really?";
-          expect(this.fixture.checkSpelling(string)).toEqual([]);
+          assert.deepEqual(fixture.checkSpelling(string), []);
           string = "you say you're 'sertan', but are you really?";
-          return expect(this.fixture.checkSpelling(string)).toEqual([
+          return assert.deepEqual(fixture.checkSpelling(string), [
             {
               start: string.indexOf("sertan"),
               end: string.indexOf("',"),
@@ -378,22 +382,29 @@ for (i = 0, len = ref.length; i < len; i++) {
           ]);
         });
         it("handles invalid inputs", function () {
-          var fixture;
-          fixture = this.fixture;
-          expect(fixture.checkSpelling("")).toEqual([]);
-          expect(function () {
-            return fixture.checkSpelling();
-          }).toThrowError(TypeError, "Bad argument");
-          expect(function () {
-            return fixture.checkSpelling(null);
-          }).toThrowError(TypeError, "Bad argument");
-          return expect(function () {
-            return fixture.checkSpelling({});
-          }).toThrowError(TypeError, "Bad argument");
+          assert.deepEqual(fixture.checkSpelling(""), []);
+          assert.throws(
+            function () {
+              return fixture.checkSpelling();
+            },
+            { name: "TypeError", message: "Bad argument" },
+          );
+          assert.throws(
+            function () {
+              return fixture.checkSpelling(null);
+            },
+            { name: "TypeError", message: "Bad argument" },
+          );
+          return assert.throws(
+            function () {
+              return fixture.checkSpelling({});
+            },
+            { name: "TypeError", message: "Bad argument" },
+          );
         });
         it("returns values for a pair of 256 1-byte character strings", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.checkSpelling(maximumLength1BytePair)).toEqual([
+            return assert.deepEqual(fixture.checkSpelling(maximumLength1BytePair), [
               {
                 start: 0,
                 end: 256,
@@ -407,7 +418,7 @@ for (i = 0, len = ref.length; i < len; i++) {
         });
         it("returns values for a string of 128 2-byte character strings", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.checkSpelling(maximumLength2BytePair)).toEqual([
+            return assert.deepEqual(fixture.checkSpelling(maximumLength2BytePair), [
               {
                 start: 0,
                 end: 128,
@@ -421,7 +432,7 @@ for (i = 0, len = ref.length; i < len; i++) {
         });
         it("returns values for a string of 85 3-byte character strings", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.checkSpelling(maximumLength3BytePair)).toEqual([
+            return assert.deepEqual(fixture.checkSpelling(maximumLength3BytePair), [
               {
                 start: 0,
                 end: 85,
@@ -435,22 +446,22 @@ for (i = 0, len = ref.length; i < len; i++) {
         });
         it("returns nothing for a pair of 257 1-byte character strings", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.checkSpelling(invalidLength1BytePair)).toEqual([]);
+            return assert.deepEqual(fixture.checkSpelling(invalidLength1BytePair), []);
           }
         });
         it("returns nothing for a pair of 129 2-byte character strings", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.checkSpelling(invalidLength2BytePair)).toEqual([]);
+            return assert.deepEqual(fixture.checkSpelling(invalidLength2BytePair), []);
           }
         });
         it("returns nothing for a pair of 86 3-byte character strings", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.checkSpelling(invalidLength3BytePair)).toEqual([]);
+            return assert.deepEqual(fixture.checkSpelling(invalidLength3BytePair), []);
           }
         });
         it("returns nothing for a pair of 65 4-byte character strings", function () {
           if (process.platform === "linux") {
-            return expect(this.fixture.checkSpelling(invalidLength4BytePair)).toEqual([]);
+            return assert.deepEqual(fixture.checkSpelling(invalidLength4BytePair), []);
           }
         });
         it("returns values for a pair of 256 1-byte character strings with encoding", function () {
@@ -459,8 +470,8 @@ for (i = 0, len = ref.length; i < len; i++) {
             if (spellType !== "hunspell") {
               return;
             }
-            this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
-            return expect(this.fixture.checkSpelling(maximumLength1BytePair)).toEqual([
+            fixture.setDictionary("de_DE_frami", dictionaryDirectory);
+            return assert.deepEqual(fixture.checkSpelling(maximumLength1BytePair), [
               {
                 start: 0,
                 end: 256,
@@ -478,8 +489,8 @@ for (i = 0, len = ref.length; i < len; i++) {
             if (spellType !== "hunspell") {
               return;
             }
-            this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
-            return expect(this.fixture.checkSpelling(maximumLength2BytePair)).toEqual([
+            fixture.setDictionary("de_DE_frami", dictionaryDirectory);
+            return assert.deepEqual(fixture.checkSpelling(maximumLength2BytePair), [
               {
                 start: 0,
                 end: 128,
@@ -497,66 +508,54 @@ for (i = 0, len = ref.length; i < len; i++) {
             if (spellType !== "hunspell") {
               return;
             }
-            this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
-            return this.fixture.checkSpelling(invalidLength3BytePair);
+            fixture.setDictionary("de_DE_frami", dictionaryDirectory);
+            return fixture.checkSpelling(invalidLength3BytePair);
           }
         });
         it("returns nothing for a pair of 257 1-byte character strings with encoding", function () {
-          if (process.platform === !"linux") {
-            // de_DE_frami is invalid outside of Hunspell dictionaries.
-            if (spellType !== "hunspell") {
-              return;
-            }
-            this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
-            return expect(this.fixture.checkSpelling(maximumLength2BytePair)).toEqual([]);
+          if (process.platform !== "linux" || spellType !== "hunspell") {
+            return;
           }
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
+          assert.deepEqual(fixture.checkSpelling(invalidLength1BytePair), []);
         });
         it("returns nothing for a pair of 129 2-byte character strings with encoding", function () {
-          if (process.platform === !"linux") {
-            return;
-          }
           // We are only testing for allocation errors.
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
-          return this.fixture.checkSpelling(invalidLength2BytePair);
+          fixture.setDictionary("de_DE_frami", dictionaryDirectory);
+          return fixture.checkSpelling(invalidLength2BytePair);
         });
         it("returns nothing for a pair of 86 3-byte character strings with encoding", function () {
-          if (process.platform === !"linux") {
-            return;
-          }
           // We are only testing for allocation errors.
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
-          return this.fixture.checkSpelling(invalidLength3BytePair);
+          fixture.setDictionary("de_DE_frami", dictionaryDirectory);
+          return fixture.checkSpelling(invalidLength3BytePair);
         });
-        return it("returns nothing for a pair of 65 4-byte character strings with encoding", function () {
-          if (process.platform === !"linux") {
-            return;
-          }
+        it("returns nothing for a pair of 65 4-byte character strings with encoding", function () {
           // We are only testing for allocation errors.
           // de_DE_frami is invalid outside of Hunspell dictionaries.
           if (spellType !== "hunspell") {
             return;
           }
-          this.fixture.setDictionary("de_DE_frami", dictionaryDirectory);
-          return this.fixture.checkSpelling(invalidLength4BytePair);
+          fixture.setDictionary("de_DE_frami", dictionaryDirectory);
+          return fixture.checkSpelling(invalidLength4BytePair);
         });
       });
       describe(".checkSpellingAsync(string)", function () {
         beforeEach(function () {
-          this.fixture = buildSpellChecker();
-          return this.fixture.setDictionary(defaultLanguage, dictionaryDirectory);
+          fixture = buildSpellChecker();
+          assert.equal(fixture.setDictionary(defaultLanguage, dictionaryDirectory), true);
         });
         it("returns an array of character ranges of misspelled words", async function () {
           const string = "cat caat dog dooog";
-          const ranges = await this.fixture.checkSpellingAsync(string);
-          expect(ranges).toEqual([
+          const ranges = await fixture.checkSpellingAsync(string);
+          assert.deepEqual(ranges, [
             {
               start: 4,
               end: 8,
@@ -567,43 +566,52 @@ for (i = 0, len = ref.length; i < len; i++) {
             },
           ]);
         });
-        return it("handles invalid inputs", function () {
-          expect(() => {
-            return this.fixture.checkSpelling();
-          }).toThrowError(TypeError, "Bad argument");
-          expect(() => {
-            return this.fixture.checkSpelling(null);
-          }).toThrowError(TypeError, "Bad argument");
-          return expect(() => {
-            return this.fixture.checkSpelling(47);
-          }).toThrowError(TypeError, "Bad argument");
+        it("handles invalid inputs", function () {
+          assert.throws(
+            () => {
+              return fixture.checkSpelling();
+            },
+            { name: "TypeError", message: "Bad argument" },
+          );
+          assert.throws(
+            () => {
+              return fixture.checkSpelling(null);
+            },
+            { name: "TypeError", message: "Bad argument" },
+          );
+          return assert.throws(
+            () => {
+              return fixture.checkSpelling(47);
+            },
+            { name: "TypeError", message: "Bad argument" },
+          );
         });
       });
       describe(".getCorrectionsForMisspelling(word)", function () {
         beforeEach(function () {
-          this.fixture = buildSpellChecker();
-          return this.fixture.setDictionary(defaultLanguage, dictionaryDirectory);
+          fixture = buildSpellChecker();
+          assert.equal(fixture.setDictionary(defaultLanguage, dictionaryDirectory), true);
         });
         it("returns an array of possible corrections", function () {
           var correction, corrections;
           correction = ["word", "world", "word"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("worrd");
-          expect(corrections.length).toBeGreaterThan(0);
-          return expect(corrections[0]).toEqual(correction);
+          corrections = fixture.getCorrectionsForMisspelling("worrd");
+          assert.ok(corrections.length > 0);
+          return assert.deepEqual(corrections[0], correction);
         });
         it("throws an exception when no word specified", function () {
-          return expect(function () {
-            return this.fixture.getCorrectionsForMisspelling();
-          }).toThrow();
+          return assert.throws(function () {
+            return fixture.getCorrectionsForMisspelling();
+          });
         });
         it("returns an array of possible corrections for a correct English word", function () {
           var correction, corrections;
-          expect(this.fixture.isMisspelled("cheese")).toBe(false);
+          assert.equal(fixture.isMisspelled("cheese"), false);
           correction = ["cheeses", "chaise", "cheesy"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("cheese");
-          expect(corrections.length).toBeGreaterThan(0);
-          expect(corrections).toContain(correction);
-          return expect(this.fixture.isMisspelled(correction)).toBe(false);
+          corrections = fixture.getCorrectionsForMisspelling("cheese");
+          assert.ok(corrections.length > 0);
+          assert.ok(corrections.includes(correction));
+          return assert.equal(fixture.isMisspelled(correction), false);
         });
         it("returns an array of possible corrections for a correct Latin German word with ISO8859-1 file", function () {
           var correction, corrections;
@@ -611,25 +619,23 @@ for (i = 0, len = ref.length; i < len; i++) {
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", correctionDictionaryDirectory())).toBe(
-            true,
-          );
-          expect(this.fixture.isMisspelled("Nacht")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE_frami", correctionDictionaryDirectory()), true);
+          assert.equal(fixture.isMisspelled("Nacht"), false);
           correction = ["Acht", "Macht", "Acht"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("Nacht");
-          expect(corrections.length).toBeGreaterThan(0);
-          expect(corrections).toContain(correction);
-          return expect(this.fixture.isMisspelled(correction)).toBe(false);
+          corrections = fixture.getCorrectionsForMisspelling("Nacht");
+          assert.ok(corrections.length > 0);
+          assert.ok(corrections.includes(correction));
+          return assert.equal(fixture.isMisspelled(correction), false);
         });
         it("returns an array of possible corrections for a correct Latin German word with UTF-8 file", function () {
           var correction, corrections;
-          expect(this.fixture.setDictionary("de_DE", correctionDictionaryDirectory())).toBe(true);
-          expect(this.fixture.isMisspelled("Nacht")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE", correctionDictionaryDirectory()), true);
+          assert.equal(fixture.isMisspelled("Nacht"), false);
           correction = ["Acht", "Macht", "Acht"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("Nacht");
-          expect(corrections.length).toBeGreaterThan(0);
-          expect(corrections).toContain(correction);
-          return expect(this.fixture.isMisspelled(correction)).toBe(false);
+          corrections = fixture.getCorrectionsForMisspelling("Nacht");
+          assert.ok(corrections.length > 0);
+          assert.ok(corrections.includes(correction));
+          return assert.equal(fixture.isMisspelled(correction), false);
         });
         it("returns an array of possible corrections for a incorrect Latin German word with ISO8859-1 file", function () {
           var correction, corrections;
@@ -637,23 +643,23 @@ for (i = 0, len = ref.length; i < len; i++) {
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)).toBe(true);
-          expect(this.fixture.isMisspelled("Nachtt")).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
+          assert.equal(fixture.isMisspelled("Nachtt"), true);
           correction = "Nacht";
-          corrections = this.fixture.getCorrectionsForMisspelling("Nachtt");
-          expect(corrections.length).toBeGreaterThan(0);
-          expect(corrections).toContain(correction);
-          return expect(this.fixture.isMisspelled(correction)).toBe(false);
+          corrections = fixture.getCorrectionsForMisspelling("Nachtt");
+          assert.ok(corrections.length > 0);
+          assert.ok(corrections.includes(correction));
+          return assert.equal(fixture.isMisspelled(correction), false);
         });
         it("returns an array of possible corrections for a incorrect Latin German word with UTF-8 file", function () {
           var correction, corrections;
-          expect(this.fixture.setDictionary("de_DE", dictionaryDirectory)).toBe(true);
-          expect(this.fixture.isMisspelled("Nachtt")).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
+          assert.equal(fixture.isMisspelled("Nachtt"), true);
           correction = "Nacht";
-          corrections = this.fixture.getCorrectionsForMisspelling("Nachtt");
-          expect(corrections.length).toBeGreaterThan(0);
-          expect(corrections).toContain(correction);
-          return expect(this.fixture.isMisspelled(correction)).toBe(false);
+          corrections = fixture.getCorrectionsForMisspelling("Nachtt");
+          assert.ok(corrections.length > 0);
+          assert.ok(corrections.includes(correction));
+          return assert.equal(fixture.isMisspelled(correction), false);
         });
         it("returns an array of possible corrections for correct Unicode German word with ISO8859-1 file", function () {
           var correction, corrections;
@@ -661,25 +667,23 @@ for (i = 0, len = ref.length; i < len; i++) {
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", correctionDictionaryDirectory())).toBe(
-            true,
-          );
-          expect(this.fixture.isMisspelled("vermöchten")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE_frami", correctionDictionaryDirectory()), true);
+          assert.equal(fixture.isMisspelled("vermöchten"), false);
           correction = ["vermöchte", "vermochten", "vermochte"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("vermöchten");
-          expect(corrections.length).toBeGreaterThan(0);
-          expect(corrections).toContain(correction);
-          return expect(this.fixture.isMisspelled(correction)).toBe(false);
+          corrections = fixture.getCorrectionsForMisspelling("vermöchten");
+          assert.ok(corrections.length > 0);
+          assert.ok(corrections.includes(correction));
+          return assert.equal(fixture.isMisspelled(correction), false);
         });
         it("returns an array of possible corrections for correct Unicode German word with UTF-8 file", function () {
           var correction, corrections;
-          expect(this.fixture.setDictionary("de_DE", correctionDictionaryDirectory())).toBe(true);
-          expect(this.fixture.isMisspelled("vermöchten")).toBe(false);
+          assert.equal(fixture.setDictionary("de_DE", correctionDictionaryDirectory()), true);
+          assert.equal(fixture.isMisspelled("vermöchten"), false);
           correction = ["vermöchte", "vermochten", "vermochte"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("vermöchten");
-          expect(corrections.length).toBeGreaterThan(0);
-          expect(corrections).toContain(correction);
-          return expect(this.fixture.isMisspelled(correction)).toBe(false);
+          corrections = fixture.getCorrectionsForMisspelling("vermöchten");
+          assert.ok(corrections.length > 0);
+          assert.ok(corrections.includes(correction));
+          return assert.equal(fixture.isMisspelled(correction), false);
         });
         it("returns an array of possible corrections for incorrect Unicode German word with ISO8859-1 file", function () {
           var correction, corrections;
@@ -687,59 +691,59 @@ for (i = 0, len = ref.length; i < len; i++) {
           if (spellType !== "hunspell") {
             return;
           }
-          expect(this.fixture.setDictionary("de_DE_frami", dictionaryDirectory)).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE_frami", dictionaryDirectory), true);
           correction = ["möchten", "möchten", "möchten"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("möchtzn");
-          expect(corrections.length).toBeGreaterThan(0);
-          return expect(corrections[0]).toEqual(correction);
+          corrections = fixture.getCorrectionsForMisspelling("möchtzn");
+          assert.ok(corrections.length > 0);
+          return assert.deepEqual(corrections[0], correction);
         });
         it("returns an array of possible corrections for incorrect Unicode German word with UTF-8 file", function () {
           var correction, corrections;
-          expect(this.fixture.setDictionary("de_DE", dictionaryDirectory)).toBe(true);
+          assert.equal(fixture.setDictionary("de_DE", dictionaryDirectory), true);
           correction = ["möchten", "möchten", "möchten"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("möchtzn");
-          expect(corrections.length).toBeGreaterThan(0);
-          return expect(corrections[0]).toEqual(correction);
+          corrections = fixture.getCorrectionsForMisspelling("möchtzn");
+          assert.ok(corrections.length > 0);
+          return assert.deepEqual(corrections[0], correction);
         });
         it("returns an array of possible corrections for correct Unicode French word", function () {
           var corrections;
-          expect(this.fixture.setDictionary("fr", correctionDictionaryDirectory())).toBe(true);
-          expect(this.fixture.isMisspelled("Française")).toBe(false);
-          corrections = this.fixture.getCorrectionsForMisspelling("Française");
-          expect(Array.isArray(corrections)).toBe(true);
-          expect(corrections.length).toBeGreaterThan(0);
+          assert.equal(fixture.setDictionary("fr", correctionDictionaryDirectory()), true);
+          assert.equal(fixture.isMisspelled("Française"), false);
+          corrections = fixture.getCorrectionsForMisspelling("Française");
+          assert.equal(Array.isArray(corrections), true);
+          assert.ok(corrections.length > 0);
           for (const correction of corrections) {
-            expect(typeof correction).toBe("string");
-            expect(correction.length).toBeGreaterThan(0);
-            expect(Buffer.from(correction, "utf8").toString("utf8")).toBe(correction);
-            expect(correction).not.toContain("\ufffd");
+            assert.equal(typeof correction, "string");
+            assert.ok(correction.length > 0);
+            assert.equal(Buffer.from(correction, "utf8").toString("utf8"), correction);
+            assert.ok(!correction.includes("\ufffd"));
           }
           if (spellType === "hunspell") {
             // Fixture dictionaries have deterministic alternatives. Native
             // dictionaries own their suggestions and can change with the OS.
-            expect(corrections).toContain("Françoise");
-            expect(this.fixture.isMisspelled("Françoise")).toBe(false);
+            assert.ok(corrections.includes("Françoise"));
+            assert.equal(fixture.isMisspelled("Françoise"), false);
           }
-          return expect(
+          return assert.equal(
             corrections.some(
-              (correction) =>
-                /\P{ASCII}/u.test(correction) && !this.fixture.isMisspelled(correction),
+              (correction) => /\P{ASCII}/u.test(correction) && !fixture.isMisspelled(correction),
             ),
-          ).toBe(true);
+            true,
+          );
         });
-        return it("returns an array of possible corrections for incorrect Unicode French word", function () {
+        it("returns an array of possible corrections for incorrect Unicode French word", function () {
           var correction, corrections;
-          expect(this.fixture.setDictionary("fr", dictionaryDirectory)).toBe(true);
+          assert.equal(fixture.setDictionary("fr", dictionaryDirectory), true);
           correction = ["Françoise", "Françoise", "Françoise"][spellIndex];
-          corrections = this.fixture.getCorrectionsForMisspelling("Françoize");
-          expect(corrections.length).toBeGreaterThan(0);
-          return expect(corrections[0]).toEqual(correction);
+          corrections = fixture.getCorrectionsForMisspelling("Françoize");
+          assert.ok(corrections.length > 0);
+          return assert.deepEqual(corrections[0], correction);
         });
       });
       describe(".add(word) and .remove(word)", function () {
         beforeEach(function () {
-          this.fixture = buildSpellChecker();
-          return this.fixture.setDictionary(defaultLanguage, dictionaryDirectory);
+          fixture = buildSpellChecker();
+          assert.equal(fixture.setDictionary(defaultLanguage, dictionaryDirectory), true);
         });
         it("allows words to be added and removed to the dictionary", function () {
           // NB: Windows spellchecker cannot remove words, and since it holds onto
@@ -747,59 +751,62 @@ for (i = 0, len = ref.length; i < len; i++) {
           if (process.platform === "win32") {
             return;
           }
-          expect(this.fixture.isMisspelled("wwoorrdd")).toBe(true);
-          this.fixture.add("wwoorrdd");
-          expect(this.fixture.isMisspelled("wwoorrdd")).toBe(false);
-          this.fixture.remove("wwoorrdd");
-          return expect(this.fixture.isMisspelled("wwoorrdd")).toBe(true);
+          assert.equal(fixture.isMisspelled("wwoorrdd"), true);
+          fixture.add("wwoorrdd");
+          assert.equal(fixture.isMisspelled("wwoorrdd"), false);
+          fixture.remove("wwoorrdd");
+          return assert.equal(fixture.isMisspelled("wwoorrdd"), true);
         });
         it("add throws an error if no word is specified", function () {
           var errorOccurred;
           errorOccurred = false;
           try {
-            this.fixture.add();
+            fixture.add();
           } catch {
             errorOccurred = true;
           }
-          return expect(errorOccurred).toBe(true);
+          return assert.equal(errorOccurred, true);
         });
-        return it("remove throws an error if no word is specified", function () {
+        it("remove throws an error if no word is specified", function () {
           var errorOccurred;
           errorOccurred = false;
           try {
-            this.fixture.remove();
+            fixture.remove();
           } catch {
             errorOccurred = true;
           }
-          return expect(errorOccurred).toBe(true);
+          return assert.equal(errorOccurred, true);
         });
       });
       describe(".getAvailableDictionaries()", function () {
         beforeEach(function () {
-          this.fixture = buildSpellChecker();
-          return this.fixture.setDictionary(defaultLanguage, dictionaryDirectory);
+          fixture = buildSpellChecker();
+          assert.equal(fixture.setDictionary(defaultLanguage, dictionaryDirectory), true);
         });
-        return it("returns an array of string dictionary names", function () {
+        it("returns an array of string dictionary names", function () {
           var dictionaries, dictionary;
           // NB: getAvailableDictionaries is nop'ped in hunspell and it also doesn't
           // work inside Appveyor's CI environment
           if (spellType === "hunspell" || process.env.CI) {
             return;
           }
-          dictionaries = this.fixture.getAvailableDictionaries();
-          expect(Array.isArray(dictionaries)).toBe(true);
-          expect(dictionaries.length).toBeGreaterThan(0);
+          dictionaries = fixture.getAvailableDictionaries();
+          assert.equal(Array.isArray(dictionaries), true);
+          assert.ok(dictionaries.length > 0);
           for (dictionary of dictionaries) {
-            expect(typeof dictionary).toBe("string");
-            expect(dictionary.length).toBeGreaterThan(0);
+            assert.equal(typeof dictionary, "string");
+            assert.ok(dictionary.length > 0);
           }
         });
       });
-      return describe(".setDictionary(lang, dictDirectory)", function () {
-        return it("sets the spell checkers language, and dictionary directory", function () {
-          var awesome;
-          awesome = true;
-          return expect(awesome).toBe(true);
+      describe(".setDictionary(lang, dictDirectory)", function () {
+        it("sets the spell checkers language, and dictionary directory", function () {
+          const checker = buildSpellChecker();
+          assert.equal(checker.setDictionary("en_US", dictionaryDirectory), true);
+          assert.equal(checker.isMisspelled("cheese"), false);
+          assert.equal(checker.setDictionary("de_DE", correctionDictionaryDirectory()), true);
+          assert.equal(checker.isMisspelled("cheese"), true);
+          assert.equal(checker.isMisspelled("nacht"), false);
         });
       });
     });

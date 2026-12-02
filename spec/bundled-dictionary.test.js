@@ -1,5 +1,7 @@
 "use strict";
 
+const assert = require("node:assert/strict");
+const { beforeEach, describe, it } = require("node:test");
 const { Spellchecker, ALWAYS_USE_HUNSPELL, getDictionaryPath } = require("../lib/spellchecker");
 
 describe("bundled en_US dictionary", () => {
@@ -8,7 +10,7 @@ describe("bundled en_US dictionary", () => {
   beforeEach(() => {
     checker = new Spellchecker();
     checker.setSpellcheckerType(ALWAYS_USE_HUNSPELL);
-    expect(checker.setDictionary("en_US", getDictionaryPath())).toBe(true);
+    assert.equal(checker.setDictionary("en_US", getDictionaryPath()), true);
   });
 
   it("recognizes modern vocabulary and the affixes shipped with it", () => {
@@ -25,20 +27,20 @@ describe("bundled en_US dictionary", () => {
       "ChatGPT",
       "LLM",
     ]) {
-      expect(checker.isMisspelled(word)).withContext(word).toBe(false);
+      assert.equal(checker.isMisspelled(word), false, word);
     }
   });
 
   it("uses the current place name and still recognizes ordinary American spellings", () => {
     for (const word of ["Kyiv", "color", "organize", "yogurt", "peddler", "ax", "axe"]) {
-      expect(checker.isMisspelled(word)).withContext(word).toBe(false);
+      assert.equal(checker.isMisspelled(word), false, word);
     }
-    expect(checker.isMisspelled("Kiev")).toBe(true);
+    assert.equal(checker.isMisspelled("Kiev"), true);
   });
 
   it("keeps the standard American dictionary's spelling choices", () => {
     for (const word of ["colour", "organise", "yoghurt", "yogourt", "pedlar"]) {
-      expect(checker.isMisspelled(word)).withContext(word).toBe(true);
+      assert.equal(checker.isMisspelled(word), true, word);
     }
   });
 
@@ -50,16 +52,17 @@ describe("bundled en_US dictionary", () => {
       ["doomscroling", "doomscrolling"],
       ["Kyvi", "Kyiv"],
     ]) {
-      expect(checker.isMisspelled(misspelling)).withContext(misspelling).toBe(true);
-      expect(checker.getCorrectionsForMisspelling(misspelling))
-        .withContext(misspelling)
-        .toContain(correction);
+      assert.equal(checker.isMisspelled(misspelling), true, misspelling);
+      assert.ok(
+        checker.getCorrectionsForMisspelling(misspelling).includes(correction),
+        misspelling,
+      );
     }
   });
 
   it("accepts ASCII and Unicode apostrophes with the UTF-8 affix rules", () => {
     for (const word of ["can't", "can’t", "developer's", "developer’s"]) {
-      expect(checker.isMisspelled(word)).withContext(word).toBe(false);
+      assert.equal(checker.isMisspelled(word), false, word);
     }
   });
 
@@ -68,7 +71,7 @@ describe("bundled en_US dictionary", () => {
     const start = text.indexOf("codebse");
     const ranges = [{ start, end: start + "codebse".length }];
 
-    expect(checker.checkSpelling(text)).toEqual(ranges);
-    expect(await checker.checkSpellingAsync(text)).toEqual(ranges);
+    assert.deepEqual(checker.checkSpelling(text), ranges);
+    assert.deepEqual(await checker.checkSpellingAsync(text), ranges);
   });
 });

@@ -1,3 +1,5 @@
+const assert = require("node:assert/strict");
+const { after, before, describe, it } = require("node:test");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -27,11 +29,11 @@ describe("Hunspell Unicode and native buffer safety", () => {
   function createChecker(name = "utf8") {
     const checker = new Spellchecker();
     checker.setSpellcheckerType(ALWAYS_USE_HUNSPELL);
-    expect(checker.setDictionary(name, directory)).toBe(true);
+    assert.equal(checker.setDictionary(name, directory), true);
     return checker;
   }
 
-  beforeAll(() => {
+  before(() => {
     directory = fs.mkdtempSync(path.join(os.tmpdir(), "native-spelling-safety-"));
     const words = ["hello", "world", "résumé", "naïve", "café", ...longSuggestion.split(" ")];
     writeDictionary("utf8", "utf8", [...words, "東京"]);
@@ -40,15 +42,15 @@ describe("Hunspell Unicode and native buffer safety", () => {
     fs.writeFileSync(path.join(directory, "unsupported.dic"), "1\nhello\n");
   });
 
-  afterAll(() => {
+  after(() => {
     fs.rmSync(directory, { recursive: true, force: true });
   });
 
   it("checks words at the 256-byte limit and skips longer inputs", async () => {
     const checker = createChecker();
     for (const word of ["a".repeat(256), "ö".repeat(128), "अ".repeat(85)]) {
-      expect(Buffer.byteLength(word)).toBeLessThanOrEqual(256);
-      expect(checker.isMisspelled(word)).toBe(true);
+      assert.ok(Buffer.byteLength(word) <= 256);
+      assert.equal(checker.isMisspelled(word), true);
     }
 
     const boundary = "a".repeat(256);
@@ -57,57 +59,57 @@ describe("Hunspell Unicode and native buffer safety", () => {
       { start: 0, end: 256 },
       { start: 263, end: 519 },
     ];
-    expect(checker.checkSpelling(text)).toEqual(ranges);
-    expect(await checker.checkSpellingAsync(text)).toEqual(ranges);
+    assert.deepEqual(checker.checkSpelling(text), ranges);
+    assert.deepEqual(await checker.checkSpellingAsync(text), ranges);
 
     for (const word of ["a".repeat(257), "ö".repeat(129), "अ".repeat(86), "𐅐".repeat(65)]) {
-      expect(Buffer.byteLength(word)).toBeGreaterThan(256);
-      expect(checker.isMisspelled(word)).toBe(false);
-      expect(checker.getCorrectionsForMisspelling(word)).toEqual([]);
-      expect(checker.checkSpelling(`${word} ${word}`)).toEqual([]);
+      assert.ok(Buffer.byteLength(word) > 256);
+      assert.equal(checker.isMisspelled(word), false);
+      assert.deepEqual(checker.getCorrectionsForMisspelling(word), []);
+      assert.deepEqual(checker.checkSpelling(`${word} ${word}`), []);
       checker.add(word);
       checker.remove(word);
     }
-    expect(checker.isMisspelled("hello")).toBe(false);
+    assert.equal(checker.isMisspelled("hello"), false);
   });
 
   for (const dictionary of ["utf8", "latin1"]) {
     it(`round-trips Unicode words and suggestions through ${dictionary}`, () => {
       const checker = createChecker(dictionary);
-      expect(checker.isMisspelled("résumé")).toBe(false);
-      expect(checker.isMisspelled("naïve")).toBe(false);
-      expect(checker.getCorrectionsForMisspelling("cafe")).toContain("café");
+      assert.equal(checker.isMisspelled("résumé"), false);
+      assert.equal(checker.isMisspelled("naïve"), false);
+      assert.ok(checker.getCorrectionsForMisspelling("cafe").includes("café"));
 
       const word = "éclairzz";
-      expect(checker.isMisspelled(word)).toBe(true);
+      assert.equal(checker.isMisspelled(word), true);
       checker.add(word);
-      expect(checker.isMisspelled(word)).toBe(false);
+      assert.equal(checker.isMisspelled(word), false);
       checker.remove(word);
-      expect(checker.isMisspelled(word)).toBe(true);
+      assert.equal(checker.isMisspelled(word), true);
     });
   }
 
   it("returns complete legacy-encoded suggestions larger than the old fixed buffer", () => {
     const checker = createChecker("latin1");
-    expect(Buffer.byteLength(longSuggestion)).toBeGreaterThan(513);
-    expect(checker.getCorrectionsForMisspelling("longtypo")).toContain(longSuggestion);
+    assert.ok(Buffer.byteLength(longSuggestion) > 513);
+    assert.ok(checker.getCorrectionsForMisspelling("longtypo").includes(longSuggestion));
   });
 
   it("does not add a best-fit approximation of an unrepresentable Unicode word", () => {
     const checker = createChecker("latin1");
-    expect(checker.isMisspelled("qlzx")).toBe(true);
+    assert.equal(checker.isMisspelled("qlzx"), true);
     checker.add("qłzx");
-    expect(checker.isMisspelled("qlzx")).toBe(true);
+    assert.equal(checker.isMisspelled("qlzx"), true);
     checker.remove("qłzx");
-    expect(checker.isMisspelled("hello")).toBe(false);
+    assert.equal(checker.isMisspelled("hello"), false);
   });
 
   it("keeps the current dictionary when another dictionary cannot be opened or converted", () => {
     const checker = createChecker();
     for (const dictionary of ["missing", "unsupported"]) {
-      expect(checker.setDictionary(dictionary, directory)).toBe(false);
-      expect(checker.isMisspelled("東京")).toBe(false);
-      expect(checker.getCorrectionsForMisspelling("cafe")).toContain("café");
+      assert.equal(checker.setDictionary(dictionary, directory), false);
+      assert.equal(checker.isMisspelled("東京"), false);
+      assert.ok(checker.getCorrectionsForMisspelling("cafe").includes("café"));
     }
   });
 
@@ -121,19 +123,19 @@ describe("Hunspell Unicode and native buffer safety", () => {
       );
     }
     const checker = createChecker();
-    expect(checker.setDictionary("utf8", unicodeDirectory)).toBe(true);
-    expect(checker.isMisspelled("東京")).toBe(false);
-    expect(checker.getCorrectionsForMisspelling("cafe")).toContain("café");
+    assert.equal(checker.setDictionary("utf8", unicodeDirectory), true);
+    assert.equal(checker.isMisspelled("東京"), false);
+    assert.ok(checker.getCorrectionsForMisspelling("cafe").includes("café"));
   });
 
   it("continues checking after lone surrogates and empty or embedded-NUL input", () => {
     const checker = createChecker();
     for (const text of ["", "\ud800", "\udc00", "\ud800 hello \udc00", "hello\0world"]) {
-      expect(() => checker.checkSpelling(text)).not.toThrow();
+      assert.doesNotThrow(() => checker.checkSpelling(text));
     }
-    expect(checker.getCorrectionsForMisspelling("hello\0garbage")).toEqual([]);
-    expect(checker.isMisspelled("hello")).toBe(false);
-    expect(checker.checkSpelling("hello qzzzz")).toEqual([{ start: 6, end: 11 }]);
+    assert.deepEqual(checker.getCorrectionsForMisspelling("hello\0garbage"), []);
+    assert.equal(checker.isMisspelled("hello"), false);
+    assert.deepEqual(checker.checkSpelling("hello qzzzz"), [{ start: 6, end: 11 }]);
   });
 
   it("serializes queued checks with repeated dictionary and user-word changes", async () => {
@@ -143,13 +145,13 @@ describe("Hunspell Unicode and native buffer safety", () => {
     const expected = [{ start: 6, end: 11 }];
     for (let iteration = 0; iteration < 64; iteration++) {
       pending.push(checker.checkSpellingAsync(text));
-      expect(checker.setDictionary(iteration % 2 ? "utf8" : "latin1", directory)).toBe(true);
+      assert.equal(checker.setDictionary(iteration % 2 ? "utf8" : "latin1", directory), true);
       checker.add("éclairzz");
-      expect(checker.isMisspelled("éclairzz")).toBe(false);
+      assert.equal(checker.isMisspelled("éclairzz"), false);
       checker.remove("éclairzz");
-      expect(checker.getCorrectionsForMisspelling("cafe")).toContain("café");
+      assert.ok(checker.getCorrectionsForMisspelling("cafe").includes("café"));
     }
-    for (const result of await Promise.all(pending)) expect(result).toEqual(expected);
-    expect(checker.checkSpelling(text)).toEqual(expected);
+    for (const result of await Promise.all(pending)) assert.deepEqual(result, expected);
+    assert.deepEqual(checker.checkSpelling(text), expected);
   });
 });

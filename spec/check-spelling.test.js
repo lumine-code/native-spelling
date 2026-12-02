@@ -1,5 +1,7 @@
 "use strict";
 
+const assert = require("node:assert/strict");
+const { beforeEach, describe, it } = require("node:test");
 const path = require("node:path");
 const { Spellchecker, ALWAYS_USE_HUNSPELL } = require("../lib/spellchecker");
 
@@ -46,19 +48,20 @@ describe("checkSpelling over a whole corpus", () => {
       if (checker.isMisspelled(word)) expected.push(word);
     }
 
-    expect(flagged(text)).toEqual(expected);
-    expect(expected.length).toBeGreaterThan(0);
+    assert.deepEqual(flagged(text), expected);
+    assert.ok(expected.length > 0);
   });
 
   it("keeps verdicts for words that differ only in case", () => {
     // Distinct keys, and one must not answer for the other.
     const text = "Robot robot ROBOT documnet Documnet";
 
-    expect(flagged(text)).toEqual(
+    assert.deepEqual(
+      flagged(text),
       checker.checkSpelling(text).map(({ start, end }) => text.slice(start, end)),
     );
-    expect(flagged(text)).toContain("documnet");
-    expect(flagged(text)).not.toContain("robot");
+    assert.ok(flagged(text).includes("documnet"));
+    assert.ok(!flagged(text).includes("robot"));
   });
 
   it("judges words too long to remember", () => {
@@ -72,27 +75,27 @@ describe("checkSpelling over a whole corpus", () => {
     const text = [...words, ...words].join(" ");
     const expected = [...words, ...words].filter((word) => checker.isMisspelled(word));
 
-    expect(flagged(text)).toEqual(expected);
+    assert.deepEqual(flagged(text), expected);
   });
 
   it("reflects a word added to the dictionary on the next check", () => {
     const text = "znorkle znorkle znorkle";
 
-    expect(flagged(text)).toEqual(["znorkle", "znorkle", "znorkle"]);
+    assert.deepEqual(flagged(text), ["znorkle", "znorkle", "znorkle"]);
 
     checker.add("znorkle");
 
-    expect(flagged(text)).toEqual([]);
+    assert.deepEqual(flagged(text), []);
 
     checker.remove("znorkle");
 
-    expect(flagged(text)).toEqual(["znorkle", "znorkle", "znorkle"]);
+    assert.deepEqual(flagged(text), ["znorkle", "znorkle", "znorkle"]);
   });
 
   it("returns the same ranges from the asynchronous entry point", async () => {
     let text = "";
     for (let i = 0; i < 500; i++) text += "the documnet is mispelled here. ";
 
-    expect(await checker.checkSpellingAsync(text)).toEqual(checker.checkSpelling(text));
+    assert.deepEqual(await checker.checkSpellingAsync(text), checker.checkSpelling(text));
   });
 });

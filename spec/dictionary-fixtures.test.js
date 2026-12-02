@@ -1,5 +1,7 @@
 "use strict";
 
+const assert = require("node:assert/strict");
+const { describe, it } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const { Spellchecker, ALWAYS_USE_HUNSPELL, getDictionaryPath } = require("../lib/spellchecker");
@@ -9,7 +11,7 @@ const directory = path.join(__dirname, "dictionaries");
 function checkerFor(language) {
   const checker = new Spellchecker();
   checker.setSpellcheckerType(ALWAYS_USE_HUNSPELL);
-  expect(checker.setDictionary(language, directory)).withContext(language).toBe(true);
+  assert.equal(checker.setDictionary(language, directory), true, language);
   return checker;
 }
 
@@ -17,33 +19,36 @@ describe("maintained Hunspell dictionary fixtures", () => {
   it("uses the shipped American English release as its English fixture", () => {
     for (const extension of ["aff", "dic"]) {
       const name = `en_US.${extension}`;
-      expect(fs.readFileSync(path.join(directory, name)))
-        .withContext(name)
-        .toEqual(fs.readFileSync(path.join(getDictionaryPath(), name)));
+      assert.deepEqual(
+        fs.readFileSync(path.join(directory, name)),
+        fs.readFileSync(path.join(getDictionaryPath(), name)),
+        name,
+      );
     }
 
     const checker = checkerFor("en_US");
     for (const word of ["doomscrolling", "neurodiversity", "smartphones", "can’t"]) {
-      expect(checker.isMisspelled(word)).withContext(word).toBe(false);
+      assert.equal(checker.isMisspelled(word), false, word);
     }
-    expect(checker.getCorrectionsForMisspelling("doomscroling")).toContain("doomscrolling");
+    assert.ok(checker.getCorrectionsForMisspelling("doomscroling").includes("doomscrolling"));
   });
 
   for (const language of ["de_DE_frami", "de_DE"]) {
     it(`recognizes updated German vocabulary and accented compounds through ${language}`, () => {
       const checker = checkerFor(language);
       for (const word of ["Selfie", "Selfies", "Straße", "Fußgänger", "Fußgängerzone"]) {
-        expect(checker.isMisspelled(word)).withContext(word).toBe(false);
+        assert.equal(checker.isMisspelled(word), false, word);
       }
       for (const [misspelling, correction] of [
         ["Selfei", "Selfie"],
         ["Fußgängr", "Fußgänger"],
         ["möchtzn", "möchten"],
       ]) {
-        expect(checker.isMisspelled(misspelling)).withContext(misspelling).toBe(true);
-        expect(checker.getCorrectionsForMisspelling(misspelling))
-          .withContext(misspelling)
-          .toContain(correction);
+        assert.equal(checker.isMisspelled(misspelling), true, misspelling);
+        assert.ok(
+          checker.getCorrectionsForMisspelling(misspelling).includes(correction),
+          misspelling,
+        );
       }
     });
   }
@@ -55,10 +60,10 @@ describe("maintained Hunspell dictionary fixtures", () => {
     const legacy = checkerFor("de_DE_frami");
     const unicode = checkerFor("de_DE");
 
-    expect(legacy.checkSpelling(text)).toEqual(ranges);
-    expect(unicode.checkSpelling(text)).toEqual(ranges);
-    expect(await legacy.checkSpellingAsync(text)).toEqual(ranges);
-    expect(await unicode.checkSpellingAsync(text)).toEqual(ranges);
+    assert.deepEqual(legacy.checkSpelling(text), ranges);
+    assert.deepEqual(unicode.checkSpelling(text), ranges);
+    assert.deepEqual(await legacy.checkSpellingAsync(text), ranges);
+    assert.deepEqual(await unicode.checkSpellingAsync(text), ranges);
   });
 
   it("recognizes current French vocabulary, inflections and ligatures", () => {
@@ -77,7 +82,7 @@ describe("maintained Hunspell dictionary fixtures", () => {
       "œuvre",
       "œuvres",
     ]) {
-      expect(checker.isMisspelled(word)).withContext(word).toBe(false);
+      assert.equal(checker.isMisspelled(word), false, word);
     }
     for (const [misspelling, correction] of [
       ["télétravaillr", "télétravailler"],
@@ -85,10 +90,11 @@ describe("maintained Hunspell dictionary fixtures", () => {
       ["coeur", "cœur"],
       ["coeurs", "cœurs"],
     ]) {
-      expect(checker.isMisspelled(misspelling)).withContext(misspelling).toBe(true);
-      expect(checker.getCorrectionsForMisspelling(misspelling))
-        .withContext(misspelling)
-        .toContain(correction);
+      assert.equal(checker.isMisspelled(misspelling), true, misspelling);
+      assert.ok(
+        checker.getCorrectionsForMisspelling(misspelling).includes(correction),
+        misspelling,
+      );
     }
   });
 
@@ -98,7 +104,7 @@ describe("maintained Hunspell dictionary fixtures", () => {
     const start = text.indexOf("coeurs");
     const ranges = [{ start, end: start + "coeurs".length }];
 
-    expect(checker.checkSpelling(text)).toEqual(ranges);
-    expect(await checker.checkSpellingAsync(text)).toEqual(ranges);
+    assert.deepEqual(checker.checkSpelling(text), ranges);
+    assert.deepEqual(await checker.checkSpellingAsync(text), ranges);
   });
 });
