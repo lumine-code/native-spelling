@@ -57,6 +57,8 @@ To load Hunspell off the JavaScript thread, call `await checker.loadHunspellAsyn
 
 The public methods are `setSpellcheckerType`, `loadHunspellAsync`, `setDictionary`, `isMisspelled`, `checkSpelling`, `checkSpellingAsync`, `getCorrectionsForMisspelling`, `getAvailableDictionaries`, `add`, and `remove`.
 
+On Windows, `await spellchecker.checkWindowsSpellingAsync(language, text)` opens the system dictionary, checks the text and releases the service on one background thread. An empty language selects the default. The result is a list of UTF-16 ranges, or `null` if the dictionary is unavailable.
+
 ## Contributing
 
 Got ideas to make this package better, found a bug, or want to help add new features? Just drop your thoughts on GitHub. Any feedback is welcome!

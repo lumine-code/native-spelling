@@ -4,6 +4,30 @@ const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const { Spellchecker, ALWAYS_USE_SYSTEM } = require("../lib/spellchecker");
 
+describe("Windows background checks", { skip: process.platform !== "win32" }, () => {
+  const { checkWindowsSpellingAsync } = require("../lib/spellchecker");
+
+  it("distinguishes unavailable dictionaries from an empty report", async () => {
+    assert.throws(() => checkWindowsSpellingAsync("en-US"), TypeError);
+    assert.equal(await checkWindowsSpellingAsync("zz-ZZ", "example"), null);
+    assert.deepEqual(await checkWindowsSpellingAsync("", ""), []);
+  });
+
+  it("keeps the renderer checker usable across concurrent system requests", async () => {
+    const checker = new Spellchecker();
+    checker.setSpellcheckerType(ALWAYS_USE_SYSTEM);
+    assert.equal(checker.setDictionary("", ""), true);
+    const text = "😀 misspelled mispelled";
+    const expected = checker.checkSpelling(text);
+    assert.ok(expected.some((range) => text.slice(range.start, range.end) === "mispelled"));
+    const reports = await Promise.all(
+      Array.from({ length: 6 }, () => checkWindowsSpellingAsync("", text)),
+    );
+    for (const report of reports) assert.deepEqual(report, expected);
+    assert.deepEqual(await checker.checkSpellingAsync(text), expected);
+  });
+});
+
 // The system service exists on Windows and macOS; Linux has Hunspell only.
 const hasSystemService = process.platform === "win32" || process.platform === "darwin";
 

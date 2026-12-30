@@ -20,7 +20,7 @@ public:
   std::vector<MisspelledRange> CheckSpelling(const uint16_t *text, size_t length) override;
 
 private:
-  HRESULT initResult;
+  HRESULT initResult = E_FAIL;
   ISpellChecker* spellchecker;
 };
 
@@ -47,7 +47,8 @@ private:
   std::wstring ResolveDefaultLanguage();
 
   uv_mutex_t gTableMutex;
-  bool gTableMutexOk;
+  bool gTableMutexOk = false;
+  HRESULT initResult = E_FAIL;
   IGlobalInterfaceTable* gTable;
   DWORD currentSpellcheckerCookie;
 

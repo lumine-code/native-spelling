@@ -21,9 +21,6 @@ DEFINE_GUID(IID_ISpellCheckerFactory,0x8E018A9D,0x2415,0x4677,0xBF,0x08,0x79,0x4
 
 namespace spellchecker {
 
-LONG g_COMRefcount = 0;
-bool g_COMFailed = false;
-
 std::string ToUTF8(const std::wstring& string) {
   if (string.length() < 1) {
     return std::string();
@@ -32,13 +29,11 @@ std::string ToUTF8(const std::wstring& string) {
   // NB: In the pathological case, each character could expand up
   // to 4 bytes in UTF8.
   int cbLen = (string.length()+1) * sizeof(char) * 4;
-  char* buf = new char[cbLen];
+  std::string result(cbLen, '\0');
+  char* buf = result.data();
   int retLen = WideCharToMultiByte(CP_UTF8, 0, string.c_str(), string.length(), buf, cbLen, NULL, NULL);
-  buf[retLen] = 0;
-
-  std::string ret;
-  ret.assign(buf);
-  return ret;
+  result.resize(retLen);
+  return result;
 }
 
 std::wstring ToWString(const std::string& string) {
@@ -49,13 +44,11 @@ std::wstring ToWString(const std::string& string) {
   // NB: If you got really unlucky, every character could be a two-wchar_t
   // surrogate pair
   int cchLen = (string.length()+1) * 2;
-  wchar_t* buf = new wchar_t[cchLen];
+  std::wstring result(cchLen, L'\0');
+  wchar_t* buf = result.data();
   int retLen = MultiByteToWideChar(CP_UTF8, 0, string.c_str(), strlen(string.c_str()), buf, cchLen);
-  buf[retLen] = 0;
-
-  std::wstring ret;
-  ret.assign(buf);
-  return ret;
+  result.resize(retLen);
+  return result;
 }
 
 class Lock {
@@ -129,6 +122,7 @@ WindowsSpellcheckerThreadView::WindowsSpellcheckerThreadView(WindowsSpellchecker
   Lock tableLock(impl->GetGlobalTableMutex());
   HRESULT intRes = gTable->GetInterfaceFromGlobal(spellcheckerCookie, __uuidof(ISpellChecker),
     reinterpret_cast<PVOID*>(&this->spellchecker));
+  gTable->Release();
   if (FAILED(intRes)) {
     this->spellchecker = NULL;
   }
@@ -156,10 +150,10 @@ WindowsSpellchecker::WindowsSpellchecker() {
   this->spellcheckerFactory = NULL;
   this->currentSpellchecker = NULL;
 
-  if (InterlockedIncrement(&g_COMRefcount) == 1) {
-    g_COMFailed = FAILED(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED));
-    if (g_COMFailed) return;
-  }
+  // COM initialization is per thread. A pool job can coexist with a checker
+  // in another renderer or Node environment in the same process.
+  initResult = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+  if (FAILED(initResult) && initResult != RPC_E_CHANGED_MODE) return;
 
   // NB: This will fail on < Win8
   HRESULT hr = CoCreateInstance(
@@ -204,13 +198,13 @@ WindowsSpellchecker::~WindowsSpellchecker() {
     uv_mutex_destroy(&this->gTableMutex);
   }
 
-  if (InterlockedDecrement(&g_COMRefcount) == 0) {
+  if (SUCCEEDED(initResult)) {
     CoUninitialize();
   }
 }
 
 bool WindowsSpellchecker::IsSupported() {
-  return !(g_COMFailed || (this->spellcheckerFactory == NULL));
+  return this->spellcheckerFactory && this->gTable && this->gTableMutexOk;
 }
 
 // Picks a language for a caller that did not name one. The user's own locale
@@ -262,7 +256,7 @@ std::wstring WindowsSpellchecker::ResolveDefaultLanguage() {
 }
 
 bool WindowsSpellchecker::SetDictionary(const std::string& language, const std::string& path) {
-  if (!this->spellcheckerFactory) {
+  if (!IsSupported()) {
     return false;
   }
 

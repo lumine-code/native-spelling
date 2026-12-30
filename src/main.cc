@@ -7,6 +7,9 @@
 
 #include "spellchecker.h"
 #include "spellchecker_hunspell.h"
+#ifdef _WIN32
+#include "spellchecker_win.h"
+#endif
 #include "worker.h"
 
 using spellchecker::ALWAYS_USE_HUNSPELL;
@@ -39,6 +42,56 @@ std::vector<uint16_t> ToUtf16Buffer(const Napi::Value& value) {
   buffer.push_back(0);
   return buffer;
 }
+
+#ifdef _WIN32
+// Open, use and release the system service in the same COM apartment.
+// Neither the factory nor the checker crosses a libuv thread boundary.
+class WindowsCheck : public Napi::AsyncWorker {
+ public:
+  WindowsCheck(Napi::Env env, std::string language, std::vector<uint16_t> text)
+      : Napi::AsyncWorker(env, "native-spelling:checkWindowsSpelling"),
+        result_(Napi::Promise::Deferred::New(env)),
+        language_(std::move(language)),
+        text_(std::move(text)) {}
+
+  Napi::Promise Promise() const { return result_.Promise(); }
+
+  void Execute() override {
+    spellchecker::WindowsSpellchecker checker;
+    available_ = checker.SetDictionary(language_, "");
+    if (available_ && text_.size() > 1)
+      ranges_ = checker.CheckSpelling(text_.data(), text_.size());
+  }
+
+  void OnOK() override {
+    if (available_) result_.Resolve(RangesToArray(Env(), ranges_));
+    else result_.Resolve(Env().Null());
+  }
+
+  void OnError(const Napi::Error& error) override { result_.Reject(error.Value()); }
+
+ private:
+  Napi::Promise::Deferred result_;
+  const std::string language_;
+  const std::vector<uint16_t> text_;
+  bool available_ = false;
+  std::vector<MisspelledRange> ranges_;
+};
+
+Napi::Value CheckWindowsSpellingAsync(const Napi::CallbackInfo& info) {
+  Napi::Env env = info.Env();
+  if (info.Length() < 2 || !info[0].IsString() || !info[1].IsString()) {
+    Napi::TypeError::New(env, "Expected language and text").ThrowAsJavaScriptException();
+    return env.Undefined();
+  }
+  auto job = std::make_unique<WindowsCheck>(
+      env, info[0].As<Napi::String>().Utf8Value(), ToUtf16Buffer(info[1]));
+  const auto promise = job->Promise();
+  job->Queue();
+  if (!env.IsExceptionPending()) job.release();
+  return promise;
+}
+#endif
 
 class Spellchecker : public Napi::ObjectWrap<Spellchecker> {
  public:
@@ -275,6 +328,9 @@ class Spellchecker : public Napi::ObjectWrap<Spellchecker> {
 
 Napi::Object Initialize(Napi::Env env, Napi::Object exports) {
   exports.Set("Spellchecker", Spellchecker::Define(env));
+#ifdef _WIN32
+  exports.Set("checkWindowsSpellingAsync", Napi::Function::New(env, CheckWindowsSpellingAsync));
+#endif
   return exports;
 }
 
