@@ -6,6 +6,7 @@
 #include <napi.h>
 
 #include "spellchecker.h"
+#include "spellchecker_hunspell.h"
 #include "worker.h"
 
 using spellchecker::ALWAYS_USE_HUNSPELL;
@@ -48,6 +49,7 @@ class Spellchecker : public Napi::ObjectWrap<Spellchecker> {
         {
             InstanceMethod("setSpellcheckerType", &Spellchecker::SetSpellcheckerType),
             InstanceMethod("setDictionary", &Spellchecker::SetDictionary),
+            InstanceMethod("loadHunspellAsync", &Spellchecker::LoadHunspellAsync),
             InstanceMethod("getAvailableDictionaries", &Spellchecker::GetAvailableDictionaries),
             InstanceMethod("getCorrectionsForMisspelling", &Spellchecker::GetCorrectionsForMisspelling),
             InstanceMethod("isMisspelled", &Spellchecker::IsMisspelled),
@@ -65,6 +67,65 @@ class Spellchecker : public Napi::ObjectWrap<Spellchecker> {
 
  private:
   std::unique_ptr<SpellcheckerImplementation> implementation_;
+
+  // Build an isolated dictionary on the libuv pool. Only the owning JS
+  // thread may publish it. A synchronous user can claim the wrapper while
+  // the load is pending, including by starting a check on another backend.
+  class DictionaryLoader : public Napi::AsyncWorker {
+   public:
+    DictionaryLoader(Napi::Object owner, std::string language, std::string directory)
+        : Napi::AsyncWorker(owner.Env(), "native-spelling:loadHunspell"),
+          owner_(Napi::Persistent(owner)),
+          result_(Napi::Promise::Deferred::New(owner.Env())),
+          language_(std::move(language)),
+          directory_(std::move(directory)) {}
+
+    Napi::Promise Promise() const { return result_.Promise(); }
+
+    void Execute() override {
+      auto checker = std::make_unique<spellchecker::HunspellSpellchecker>();
+      if (checker->SetDictionary(language_, directory_)) ready_ = std::move(checker);
+    }
+
+    void OnOK() override {
+      auto* owner = Spellchecker::Unwrap(owner_.Value());
+      if (owner->implementation_) {
+        result_.Reject(Napi::Error::New(Env(), "Spellchecker already initialized").Value());
+        return;
+      }
+      owner->implementation_ = std::move(ready_);
+      result_.Resolve(Napi::Boolean::New(Env(), owner->implementation_ != nullptr));
+    }
+
+    void OnError(const Napi::Error& error) override { result_.Reject(error.Value()); }
+
+   private:
+    Napi::ObjectReference owner_;
+    Napi::Promise::Deferred result_;
+    const std::string language_;
+    const std::string directory_;
+    std::unique_ptr<SpellcheckerImplementation> ready_;
+  };
+
+  Napi::Value LoadHunspellAsync(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    if (info.Length() < 2 || !info[0].IsString() || !info[1].IsString()) {
+      Napi::TypeError::New(env, "Expected language and dictionary directory").ThrowAsJavaScriptException();
+      return env.Undefined();
+    }
+    if (implementation_) {
+      Napi::Error::New(env, "Spellchecker already initialized").ThrowAsJavaScriptException();
+      return env.Undefined();
+    }
+    auto loader = std::make_unique<DictionaryLoader>(
+        info.This().As<Napi::Object>(),
+        info[0].As<Napi::String>().Utf8Value(),
+        info[1].As<Napi::String>().Utf8Value());
+    const auto promise = loader->Promise();
+    loader->Queue();
+    if (!env.IsExceptionPending()) loader.release();  // AsyncWorker owns queued work.
+    return promise;
+  }
 
   SpellcheckerImplementation* EnsureImplementation() {
     if (!implementation_) {

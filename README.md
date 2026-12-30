@@ -12,6 +12,7 @@ The library uses the platform spelling API on macOS and Windows, with bundled Hu
 - **Hunspell fallback**: loads bundled or user-selected Hunspell dictionaries on every platform.
 - **Synchronous checks**: checks words or complete strings and returns UTF-16 ranges.
 - **Asynchronous checks**: checks complete strings without blocking the main JavaScript thread.
+- **Asynchronous dictionary loading**: prepares an isolated Hunspell dictionary on the Node worker pool.
 - **Dictionary control**: switches languages and adds or removes session words.
 
 ## Installation
@@ -52,7 +53,9 @@ checker.setSpellcheckerType(spellchecker.ALWAYS_USE_HUNSPELL);
 checker.setDictionary("en_US", spellchecker.getDictionaryPath());
 ```
 
-The public methods are `setDictionary`, `isMisspelled`, `checkSpelling`, `checkSpellingAsync`, `getCorrectionsForMisspelling`, `getAvailableDictionaries`, `add`, and `remove`.
+To load Hunspell off the JavaScript thread, call `await checker.loadHunspellAsync(language, directory)` on a fresh instance before selecting a backend. It resolves to `true` when ready. A missing or unsupported dictionary returns `false` and leaves the instance available for the next directory. If another operation initializes the instance first, the pending load rejects and preserves that choice. Use `setDictionary` to change a configured checker.
+
+The public methods are `setSpellcheckerType`, `loadHunspellAsync`, `setDictionary`, `isMisspelled`, `checkSpelling`, `checkSpellingAsync`, `getCorrectionsForMisspelling`, `getAvailableDictionaries`, `add`, and `remove`.
 
 ## Contributing
 
