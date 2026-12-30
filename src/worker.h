@@ -14,7 +14,7 @@ class CheckSpellingWorker : public Napi::AsyncWorker {
       std::vector<uint16_t>&& corpus,
       spellchecker::SpellcheckerImplementation* implementation,
       const Napi::Function& callback,
-      const Napi::Object& owner);
+      const Napi::Object& owner, bool offsets);
   ~CheckSpellingWorker() override = default;
 
   void Execute() override;
@@ -25,6 +25,7 @@ class CheckSpellingWorker : public Napi::AsyncWorker {
   spellchecker::SpellcheckerImplementation* implementation_;
   std::vector<spellchecker::MisspelledRange> misspelled_ranges_;
   Napi::ObjectReference owner_;
+  const bool offsets_;
 };
 
 #endif  // SRC_WORKER_H_

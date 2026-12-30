@@ -40,6 +40,7 @@ class CharacterClassifier {
 #endif
   }
   bool Alpha(uint16_t c) const {
+    if (c < 128) return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
 #ifdef _WIN32
     return locale ? _iswalpha_l(c, locale) != 0 : iswalpha(c) != 0;
 #else
@@ -47,6 +48,10 @@ class CharacterClassifier {
 #endif
   }
   bool Separator(uint16_t c) const {
+    if (c < 128) {
+      return (c >= 9 && c <= 13) ||
+             (c >= 32 && c <= 126 && !Alpha(c) && !(c >= '0' && c <= '9'));
+    }
 #ifdef _WIN32
     return locale ? (_iswpunct_l(c, locale) || _iswspace_l(c, locale))
                   : (iswpunct(c) || iswspace(c));
@@ -100,29 +105,24 @@ bool ReadableDictionaryFile(const std::string& path) {
 // it, but it allocates a node per distinct word, and text where nothing repeats
 // (a minified blob, a base64 payload) would pay that for no return.
 //
-// This is direct-mapped and stores its keys inline, so it never allocates per
-// word and never grows: a colliding word evicts the previous occupant and costs
-// one ordinary lookup. Words too long to store inline skip it, which by the same
-// steep distribution are the ones least likely to repeat.
+// The corpus stays immutable until the check returns. Borrow keys from it
+// and evict on collision. Skip hashing unusually long words.
 class WordVerdictCache {
  public:
   WordVerdictCache() : slots_(kSlotCount) {}
 
-  const bool* Lookup(const char* word, size_t length) const {
+  const bool* Lookup(const uint16_t* word, size_t length) const {
     if (length >= kMaxWordLength) return NULL;
     const Slot& slot = slots_[Index(word, length)];
-    if (!slot.occupied || slot.length != length) return NULL;
-    if (memcmp(slot.word, word, length) != 0) return NULL;
+    if (!slot.word || slot.length != length) return NULL;
+    if (memcmp(slot.word, word, length * sizeof(*word)) != 0) return NULL;
     return &slot.misspelled;
   }
 
-  void Store(const char* word, size_t length, bool misspelled) {
+  void Store(const uint16_t* word, size_t length, bool misspelled) {
     if (length >= kMaxWordLength) return;
     Slot& slot = slots_[Index(word, length)];
-    memcpy(slot.word, word, length);
-    slot.length = static_cast<uint8_t>(length);
-    slot.misspelled = misspelled;
-    slot.occupied = true;
+    slot = {word, static_cast<uint8_t>(length), misspelled};
   }
 
  private:
@@ -130,19 +130,16 @@ class WordVerdictCache {
   static const size_t kMaxWordLength = 24;
 
   struct Slot {
-    char word[kMaxWordLength];
+    const uint16_t* word;
     uint8_t length;
     bool misspelled;
-    bool occupied;
-
-    Slot() : length(0), misspelled(false), occupied(false) {}
   };
 
-  static size_t Index(const char* word, size_t length) {
+  static size_t Index(const uint16_t* word, size_t length) {
     // FNV-1a.
     uint32_t hash = 2166136261u;
     for (size_t i = 0; i < length; i++) {
-      hash ^= static_cast<unsigned char>(word[i]);
+      hash ^= word[i];
       hash *= 16777619u;
     }
     return hash & (kSlotCount - 1);
@@ -309,7 +306,14 @@ std::vector<MisspelledRange> HunspellSpellchecker::CheckSpelling(const uint16_t 
           i++;
         } else if (c == 0 || characters.Separator(c)) {
           state = in_separator;
-          bool converted = TranscodeUTF16ToUTF8(transcoder, (char *)utf8_buffer.data(), utf8_buffer.size(), utf16_text + word_start, i - word_start);
+          // A hit avoids both conversion steps, including legacy encodings.
+          const auto* token = utf16_text + word_start;
+          const size_t length = i - word_start;
+          if (const bool* cached = seen.Lookup(token, length)) {
+            if (*cached) result.push_back({word_start, i});
+            break;
+          }
+          bool converted = TranscodeUTF16ToUTF8(transcoder, utf8_buffer.data(), utf8_buffer.size(), token, length);
 
           if (converted) {
             const size_t utf8_length = strlen(utf8_buffer.data());
@@ -326,23 +330,9 @@ std::vector<MisspelledRange> HunspellSpellchecker::CheckSpelling(const uint16_t 
 
             if (converted) {
               // Pass in the dictionary-encoded text for spelling.
-              const size_t word_length = toDictionaryTranscoder ? strlen(word) : utf8_length;
-              const bool* cached = seen.Lookup(word, word_length);
-              bool misspelled;
-
-              if (cached) {
-                misspelled = *cached;
-              } else {
-                misspelled = !hunspell->spell(std::string(word));
-                seen.Store(word, word_length, misspelled);
-              }
-
-              if (misspelled) {
-                MisspelledRange range;
-                range.start = word_start;
-                range.end = i;
-                result.push_back(range);
-              }
+              const bool misspelled = !hunspell->spell(std::string(word));
+              seen.Store(token, length, misspelled);
+              if (misspelled) result.push_back({word_start, i});
             }
           }
         } else if (!characters.Alpha(c)) {

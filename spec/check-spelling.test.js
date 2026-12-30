@@ -65,7 +65,7 @@ describe("checkSpelling over a whole corpus", () => {
   });
 
   it("judges words too long to remember", () => {
-    // Longer than the inline key a verdict is stored under, so these take the
+    // Longer than the cache's key limit, so these take the
     // uncached path on every occurrence and must still agree with the oracle.
     const words = [
       "pneumonoultramicroscopicsilicovolcanoconiosis",
@@ -97,5 +97,27 @@ describe("checkSpelling over a whole corpus", () => {
     for (let i = 0; i < 500; i++) text += "the documnet is mispelled here. ";
 
     assert.deepEqual(await checker.checkSpellingAsync(text), checker.checkSpelling(text));
+  });
+
+  it("keeps UTF-16 offsets independent across concurrent checks and dictionary edits", async () => {
+    const inputs = ["", "🐈 documnet\0word documnet", "zz ".repeat(12000), "cat\r\nmispelled"];
+    await Promise.all(
+      inputs.map(async (text) => {
+        const expected = checker.checkSpelling(text);
+        const offsets = await checker.checkSpellingOffsetsAsync(text);
+        assert.ok(offsets instanceof Uint32Array);
+        assert.deepEqual(
+          [...offsets],
+          expected.flatMap(({ start, end }) => [start, end]),
+        );
+        assert.deepEqual(await checker.checkSpellingAsync(text), expected);
+      }),
+    );
+    const text = "🐈 znorkle znorkle";
+    const original = await checker.checkSpellingOffsetsAsync(text);
+    checker.add("znorkle");
+    assert.equal((await checker.checkSpellingOffsetsAsync(text)).length, 0);
+    assert.deepEqual([...original], [3, 10, 11, 18]);
+    await assert.rejects(checker.checkSpellingOffsetsAsync(null), TypeError);
   });
 });

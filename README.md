@@ -55,7 +55,9 @@ checker.setDictionary("en_US", spellchecker.getDictionaryPath());
 
 To load Hunspell off the JavaScript thread, call `await checker.loadHunspellAsync(language, directory)` on a fresh instance before selecting a backend. It resolves to `true` when ready. A missing or unsupported dictionary returns `false` and leaves the instance available for the next directory. If another operation initializes the instance first, the pending load rejects and preserves that choice. Use `setDictionary` to change a configured checker.
 
-The public methods are `setSpellcheckerType`, `loadHunspellAsync`, `setDictionary`, `isMisspelled`, `checkSpelling`, `checkSpellingAsync`, `getCorrectionsForMisspelling`, `getAvailableDictionaries`, `add`, and `remove`.
+For large results, `await checker.checkSpellingOffsetsAsync(text)` returns a fresh `Uint32Array` of consecutive start and exclusive end offsets in UTF-16 code units. The pairs follow the same order as `checkSpellingAsync`.
+
+The public methods are `setSpellcheckerType`, `loadHunspellAsync`, `setDictionary`, `isMisspelled`, `checkSpelling`, `checkSpellingAsync`, `checkSpellingOffsetsAsync`, `getCorrectionsForMisspelling`, `getAvailableDictionaries`, `add`, and `remove`.
 
 On Windows, `await spellchecker.checkWindowsSpellingAsync(language, text)` opens the system dictionary, checks the text and releases the service on one background thread. An empty language selects the default. The result is a list of UTF-16 ranges, or `null` if the dictionary is unavailable.
 

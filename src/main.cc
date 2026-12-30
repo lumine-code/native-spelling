@@ -34,13 +34,8 @@ Napi::Array RangesToArray(Napi::Env env, const std::vector<MisspelledRange>& ran
 
 std::vector<uint16_t> ToUtf16Buffer(const Napi::Value& value) {
   const std::u16string text = value.As<Napi::String>().Utf16Value();
-  std::vector<uint16_t> buffer;
-  buffer.reserve(text.size() + 1);
-  for (const char16_t character : text) {
-    buffer.push_back(static_cast<uint16_t>(character));
-  }
-  buffer.push_back(0);
-  return buffer;
+  // Include the terminator that flushes the last word, even after embedded NULs.
+  return std::vector<uint16_t>(text.data(), text.data() + text.size() + 1);
 }
 
 #ifdef _WIN32
@@ -108,6 +103,7 @@ class Spellchecker : public Napi::ObjectWrap<Spellchecker> {
             InstanceMethod("isMisspelled", &Spellchecker::IsMisspelled),
             InstanceMethod("checkSpelling", &Spellchecker::CheckSpelling),
             InstanceMethod("checkSpellingAsyncCallback", &Spellchecker::CheckSpellingAsync),
+            InstanceMethod("checkSpellingOffsetsAsyncCallback", &Spellchecker::CheckSpellingOffsetsAsync),
             InstanceMethod("add", &Spellchecker::Add),
             InstanceMethod("remove", &Spellchecker::Remove),
         });
@@ -248,25 +244,34 @@ class Spellchecker : public Napi::ObjectWrap<Spellchecker> {
       Napi::TypeError::New(env, "Bad argument").ThrowAsJavaScriptException();
       return env.Undefined();
     }
-    if (info[0].As<Napi::String>().Utf16Value().empty()) {
+    const auto text = ToUtf16Buffer(info[0]);
+    if (text.size() == 1) {
       return Napi::Array::New(env);
     }
-    const std::vector<uint16_t> text = ToUtf16Buffer(info[0]);
     return RangesToArray(env, EnsureImplementation()->CheckSpelling(text.data(), text.size()));
   }
 
   Napi::Value CheckSpellingAsync(const Napi::CallbackInfo& info) {
+    return QueueCheck(info, false);
+  }
+
+  Napi::Value CheckSpellingOffsetsAsync(const Napi::CallbackInfo& info) {
+    return QueueCheck(info, true);
+  }
+
+  Napi::Value QueueCheck(const Napi::CallbackInfo& info, bool offsets) {
     Napi::Env env = info.Env();
     if (info.Length() < 2 || !info[0].IsString() || !info[1].IsFunction()) {
       Napi::TypeError::New(env, "Bad arguments").ThrowAsJavaScriptException();
       return env.Undefined();
     }
-    auto* worker = new CheckSpellingWorker(
+    auto worker = std::make_unique<CheckSpellingWorker>(
         ToUtf16Buffer(info[0]),
         EnsureImplementation(),
         info[1].As<Napi::Function>(),
-        info.This().As<Napi::Object>());
+        info.This().As<Napi::Object>(), offsets);
     worker->Queue();
+    if (!env.IsExceptionPending()) worker.release();
     return env.Undefined();
   }
 
